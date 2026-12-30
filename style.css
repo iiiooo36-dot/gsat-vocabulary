@@ -121,3 +121,4 @@ footer span{color:var(--accent)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .chart-scroll{overflow-x:auto;padding-bottom:4px}.chart-scroll .chart{min-width:650px}.bar-col small{white-space:nowrap}.loc{grid-template-columns:85px 1fr 85px 65px}.search-box .suggestions button{padding:9px 15px}.data-note{margin-top:10px;color:var(--muted);font-size:13px}@media(max-width:760px){.loc{grid-template-columns:55px 1fr 62px 42px}}
+.meaning{white-space:pre-line}
