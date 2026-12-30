@@ -17,7 +17,7 @@ async function readGzip(path){
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
  return JSON.parse(await new Response(stream).text());
 }
-function lemma(w){let seen=new Set();while(meta.lemmas[w]&&meta.lemmas[w]!==w&&!seen.has(w)){seen.add(w);w=meta.lemmas[w]}return w}
+function lemma(w){let seen=new Set();while(own(meta.lemmas,w)&&meta.lemmas[w]!==w&&!seen.has(w)){seen.add(w);w=meta.lemmas[w]}return w}
 function sectionGroup(s){
  if(/文意選填/.test(s))return '文意選填';
  if(/閱讀/.test(s))return '閱讀';
@@ -28,7 +28,7 @@ function sectionGroup(s){
  return '其他';
 }
 function source(y){return meta.sources.find(s=>s.year===Number(y))?.pdf||''}
-function meaning(w){return String(common[w]||data.meanings[w]||'').replace(/\\n/g,'\n')}
+function meaning(w){return String((own(common,w)?common[w]:'')||(own(data.meanings,w)?data.meanings[w]:'')||'').replace(/\\n/g,'\n')}
 function posOf(m){const a=[...m.matchAll(/(?:^|\n|\s)(n|v|vt|vi|adj|adv|prep|conj|pron|a|s)\./g)].map(x=>x[1]);return [...new Set(a)].join(' / ')||'詞性未標註'}
 function highlight(text,terms){
  const t=String(text),list=terms.filter(Boolean).sort((a,b)=>b.length-a.length);
@@ -40,7 +40,7 @@ function highlight(text,terms){
 }
 function mergeForms(w){
  const base=lemma(w),forms=groups.get(base)||[w],years=new Map();
- for(const f of forms)for(const hit of data.index[f]||[]){
+ for(const f of forms)for(const hit of (own(data.index,f)?data.index[f]:[])){
   if(!years.has(hit.year))years.set(hit.year,{year:hit.year,count:0,sections:new Set(),questions:new Set()});
   const y=years.get(hit.year);y.count+=hit.count;hit.sections.forEach(s=>y.sections.add(s));hit.questions.forEach(q=>y.questions.add(q));
  }
@@ -68,13 +68,13 @@ function render(){
  }
  const combined=!isPhrase&&mode==='merged'?mergeForms(current):null;
  const forms=combined?combined.forms:[current];
- const hits=combined?combined.hits:(isPhrase?data.phrases[current]||[]:data.index[current]||[]);
+ const hits=combined?combined.hits:(isPhrase?(hasPhrase?data.phrases[current]:[]):(hasWord?data.index[current]:[]));
  const count=hits.reduce((n,h)=>n+h.count,0),years=new Map(hits.map(h=>[h.year,h.count]));
  const latest=hits.length?Math.max(...hits.map(h=>h.year)):null;
  const coverage=meta.sources.map(s=>s.year).sort((a,b)=>a-b),n=coverage.length;
  const score=Math.min(100,Math.round(count/n*10+years.size/n*50));
  const max=Math.max(1,...years.values());
- const types=new Map();for(const h of hits)for(const s of h.sections){const g=sectionGroup(s);types.set(g,(types.get(g)||0)+h.count)}
+ const types=new Map();for(const h of hits)for(const g of new Set(h.sections.map(sectionGroup)))types.set(g,(types.get(g)||0)+1);
  const popular=[...types].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).join('、')||'尚無紀錄';
  const chart=coverage.map(y=>{const v=years.get(y)||0;return '<div class="bar-col" title="'+y+' 學年度 '+v+' 次"><b>'+v+'</b><div class="bar" style="height:'+Math.max(2,Math.round(v/max*85))+'px"></div><small>'+y+'</small></div>'}).join('');
  const base=lemma(current);
